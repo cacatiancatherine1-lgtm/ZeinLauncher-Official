@@ -66,9 +66,9 @@ ipcMain.handle('install-modrinth', async (_, { profileId, projectId, type, mcVer
   return f.filename;
 });
 
-ipcMain.handle('list-installed', async (_, { profileId, type }) => {
+ipcMain.handle('list-installed', async (_, { profileId, type, mcVer, loader }) => {
   const gameDir = path.join(getBaseDir(), 'instances', profileId);
-  if (type === 'mod') await ensureZeinClientOnly(gameDir);
+  if (type === 'mod' && mcVer && loader) await ensureZeinClientOnly(gameDir, mcVer, loader);
   const dir = folderForType(gameDir, type);
   await fs.mkdir(dir, { recursive: true });
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -183,7 +183,13 @@ ipcMain.handle('launch-game', async (_, cfg) => {
   const gameDir = path.join(baseDir, 'instances', cfg.profileId || 'default');
   try {
     await fs.mkdir(gameDir, { recursive: true });
-    if (cfg.hudConfig) await fs.writeFile(path.join(gameDir, 'zein-hud-config.json'), JSON.stringify(cfg.hudConfig, null, 2));
+    if (cfg.hudConfig) {
+      const hudPath = path.join(gameDir, 'zein-hud-config.json');
+      let existing = {};
+      try { existing = JSON.parse(await fs.readFile(hudPath, 'utf-8')); } catch {}
+      delete existing.server_ip;
+      await fs.writeFile(hudPath, JSON.stringify({ ...existing, ...cfg.hudConfig }, null, 2));
+    }
     const versionData = await prepareVersionFiles(cfg.versionId, baseDir, gameDir, cfg.loader || 'Fabric', sendLog, sendProgress);
     sendProgress(100, 'Launching Zein Client...');
     await launchMinecraft({

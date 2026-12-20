@@ -40,7 +40,8 @@ object ZeinBackend {
         return "Path: ${dir.absolutePath}\n\n• Mods: $mods\n• Resource Packs: $packs\n• Shaders: $shaders\n• Shared Libraries: $sharedLibs"
     }
 
-    fun ensureZeinClientBundled(ctx: Context, profileId: String) {
+    fun ensureZeinClientBundled(ctx: Context, profileId: String, mcVersion: String = "1.21.1", loader: String = "Fabric") {
+        if (mcVersion != "1.21.1" || !loader.equals("Fabric", true)) return
         val target = File(folderForType(ctx, profileId, "mod"), "ZeinClient.jar")
         runCatching {
             ctx.assets.open("ZeinClient.jar").use { inp -> target.outputStream().use { out -> inp.copyTo(out) } }
@@ -98,7 +99,6 @@ object ZeinBackend {
     }
 
     fun listInstalled(ctx: Context, profileId: String, type: String): List<File> {
-        if (type == "mod") ensureZeinClientBundled(ctx, profileId)
         return folderForType(ctx, profileId, type).listFiles()?.filter { it.isFile }?.sortedBy { it.name.lowercase() } ?: emptyList()
     }
 
@@ -122,9 +122,13 @@ object ZeinBackend {
     ) {
         val dir = instanceDir(ctx, profile.id)
         val shared = sharedMcDir(ctx)
-        onProgress(5, "Bundling ZeinClient.jar...")
-        ensureZeinClientBundled(ctx, profile.id)
-        onLog("[ZEIN] ZeinClient.jar ready in mods/")
+        if (profile.mcVersion == "1.21.1" && profile.loader.equals("Fabric", true)) {
+            onProgress(5, "Bundling ZeinClient.jar...")
+            ensureZeinClientBundled(ctx, profile.id, profile.mcVersion, profile.loader)
+            onLog("[ZEIN] ZeinClient.jar ready in mods/")
+        } else {
+            onLog("[ZEIN] ZeinClient.jar skipped (built for Fabric 1.21.1)")
+        }
 
         val match = versions.find { it.id == profile.mcVersion }
             ?: throw RuntimeException("Version ${profile.mcVersion} not found in Mojang manifest.")
@@ -134,14 +138,12 @@ object ZeinBackend {
         File(dir, "${profile.mcVersion}.json").writeText(verJsonStr)
         val verJson = JSONObject(verJsonStr)
 
-        // 1. Download Client JAR
         val clientDl = verJson.getJSONObject("downloads").getJSONObject("client")
         val clientJar = File(shared, "versions/${profile.mcVersion}/${profile.mcVersion}.jar")
         onProgress(15, "Downloading Minecraft ${profile.mcVersion}.jar...")
         downloadBinary(clientDl.getString("url"), clientJar)
         onLog("[MOJANG] Verified ${profile.mcVersion}.jar")
 
-        // 2. Download Mojang + Fabric Libraries
         val tasks = mutableListOf<Pair<String, File>>()
         val libs = verJson.getJSONArray("libraries")
         for (i in 0 until libs.length()) {
@@ -169,12 +171,12 @@ object ZeinBackend {
                     }
                     onLog("[FABRIC] Resolved Fabric Loader $lVer")
                 }
-            }
-            val modsDir = folderForType(ctx, profile.id, "mod")
-            if (modsDir.listFiles()?.none { it.name.lowercase().startsWith("fabric-api") } != false) {
-                runCatching {
-                    val fn = installModrinth(ctx, profile.id, "P7dR8mSH", "mod", profile.mcVersion)
-                    onLog("[FABRIC] Installed $fn")
+                val modsDir = folderForType(ctx, profile.id, "mod")
+                if (modsDir.listFiles()?.none { it.name.lowercase().startsWith("fabric-api") } != false) {
+                    runCatching {
+                        val fn = installModrinth(ctx, profile.id, "P7dR8mSH", "mod", profile.mcVersion)
+                        onLog("[FABRIC] Installed $fn")
+                    }
                 }
             }
         }
@@ -191,7 +193,6 @@ object ZeinBackend {
         pool.shutdown(); pool.awaitTermination(5, TimeUnit.MINUTES)
         onLog("[MOJANG] Downloaded ${tasks.size} libraries.")
 
-        // 3. Download Assets
         val idx = verJson.getJSONObject("assetIndex")
         val idxFile = File(shared, "assets/indexes/${idx.getString("id")}.json")
         val idxBody = httpGet(idx.getString("url"))
