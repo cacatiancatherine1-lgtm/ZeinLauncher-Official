@@ -39,10 +39,6 @@ class ZeinStore(ctx: Context) {
         get() = prefs.getString("active_acc", "acc_1") ?: "acc_1"
         set(v) = prefs.edit().putString("active_acc", v).apply()
 
-    var activeServerIp: String
-        get() = prefs.getString("active_srv", "play.zeinmc.net") ?: "play.zeinmc.net"
-        set(v) = prefs.edit().putString("active_srv", v).apply()
-
     var rendererName: String
         get() = prefs.getString("renderer", "MobileGlues") ?: "MobileGlues"
         set(v) = prefs.edit().putString("renderer", v).apply()
@@ -82,13 +78,7 @@ class ZeinStore(ctx: Context) {
         val list = mutableListOf<ZeinProfile>()
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            list.add(
-                ZeinProfile(
-                    o.getString("id"), o.getString("name"), o.getString("mc"),
-                    o.getString("loader"), o.getString("preset"), o.getString("java"),
-                    o.optString("icon", "⚡")
-                )
-            )
+            list.add(ZeinProfile(o.getString("id"), o.getString("name"), o.getString("mc"), o.getString("loader"), o.getString("preset"), o.getString("java"), o.optString("icon", "⚡")))
         }
         return list
     }
@@ -161,9 +151,12 @@ class ZeinStore(ctx: Context) {
 
     fun exportHudConfig(instanceDir: File) {
         instanceDir.mkdirs()
-        val obj = JSONObject()
+        val cfgFile = File(instanceDir, "zein-hud-config.json")
+        val obj = runCatching {
+            if (cfgFile.exists()) JSONObject(cfgFile.readText()) else JSONObject()
+        }.getOrElse { JSONObject() }
+        obj.remove("server_ip")
         getHudModules().forEach { obj.put(it.key, it.enabled) }
-        obj.put("server_ip", activeServerIp)
-        File(instanceDir, "zein-hud-config.json").writeText(obj.toString(2))
+        cfgFile.writeText(obj.toString(2))
     }
 }

@@ -4,13 +4,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.network.ServerAddress;
-import net.minecraft.client.network.ServerInfo;
 import net.minecraft.client.util.SkinTextures;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
@@ -24,41 +21,36 @@ public class ZeinTitleScreen extends Screen {
     @Override
     protected void init() {
         int leftX = 36;
-        int startY = this.height / 2 - 72;
+        int startY = this.height / 2 - 58;
         int btnW = 195;
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Singleplayer"), b ->
-                client.setScreen(new SelectWorldScreen(this))
+            client.setScreen(new SelectWorldScreen(this))
         ).dimensions(leftX, startY, btnW, 22).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Multiplayer"), b ->
-                client.setScreen(new MultiplayerScreen(this))
+            client.setScreen(new MultiplayerScreen(this))
         ).dimensions(leftX, startY + 26, btnW, 22).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("§b▶ Join ZeinSMP"), b -> {
-            ServerInfo info = new ServerInfo("ZeinSMP", ZeinConfig.serverIp, ServerInfo.ServerType.OTHER);
-            ConnectScreen.connect(this, client, ServerAddress.parse(ZeinConfig.serverIp), info, false, null);
-        }).dimensions(leftX, startY + 52, btnW, 24).build());
-
-        addDrawableChild(ButtonWidget.builder(Text.literal("Zein Mod Menu"), b ->
-                client.setScreen(new ZeinModMenuScreen(this))
-        ).dimensions(leftX, startY + 82, btnW, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("§bZein Mod Menu"), b ->
+            client.setScreen(new ZeinModMenuScreen(this))
+        ).dimensions(leftX, startY + 52, btnW, 22).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Options..."), b ->
-                client.setScreen(new OptionsScreen(this, client.options))
-        ).dimensions(leftX, startY + 108, 95, 22).build());
+            client.setScreen(new OptionsScreen(this, client.options))
+        ).dimensions(leftX, startY + 80, 95, 22).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Quit Game"), b ->
-                client.scheduleStop()
-        ).dimensions(leftX + 100, startY + 108, 95, 22).build());
+            client.scheduleStop()
+        ).dimensions(leftX + 100, startY + 80, 95, 22).build());
 
         int rightX = this.width - 155;
         addDrawableChild(ButtonWidget.builder(Text.literal("§bCustomize Look"), b ->
-                client.setScreen(new ZeinWardrobeScreen(this))
+            client.setScreen(new ZeinWardrobeScreen(this))
         ).dimensions(rightX, this.height / 2 + 44, 120, 22).build());
 
         addDrawableChild(ButtonWidget.builder(Text.literal("HUD Editor"), b ->
-                client.setScreen(new ZeinHudEditorScreen(this))
+            client.setScreen(new ZeinHudEditorScreen(this))
         ).dimensions(rightX, this.height / 2 + 70, 120, 22).build());
     }
 
@@ -84,7 +76,6 @@ public class ZeinTitleScreen extends Screen {
         Identifier tex = skin.texture();
         int sx = cardX + 65;
         int sy = cardY + 26;
-        // Full-body crisp pixel skin render
         PlayerSkinDrawer.draw(ctx, skin, sx - 12, sy, 24);
         ctx.drawTexture(tex, sx - 12, sy + 24, 24, 30, 20f, 20f, 8, 12, 64, 64);
         ctx.drawTexture(tex, sx - 21, sy + 24, 9, 30, 44f, 20f, 4, 12, 64, 64);

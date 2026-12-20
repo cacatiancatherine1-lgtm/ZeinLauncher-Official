@@ -53,7 +53,8 @@ async function getReleaseVersions() {
   return data.versions.filter((v) => v.type === 'release').slice(0, 30).map((v) => ({ id: v.id, url: v.url }));
 }
 
-async function ensureZeinClientOnly(gameDir) {
+async function ensureZeinClientOnly(gameDir, versionId = '1.21.1', loaderType = 'Fabric') {
+  if (versionId !== '1.21.1' || loaderType !== 'Fabric') return false;
   const modsDir = path.join(gameDir, 'mods');
   await fs.mkdir(modsDir, { recursive: true });
   for (const src of [path.join(process.resourcesPath || '', 'assets', 'ZeinClient.jar'), path.join(__dirname, '../../assets/ZeinClient.jar')]) {
@@ -81,15 +82,20 @@ async function prepareVersionFiles(versionId, baseDir, gameDir, loaderType, onLo
     .map((l) => ({ url: l.downloads.artifact.url, sha1: l.downloads.artifact.sha1, dest: path.join(shared, 'libraries', l.downloads.artifact.path) }));
 
   let doneLibs = 0;
+  const totalLibs = Math.max(libTasks.length, 1);
   await runPool(libTasks, 8, async (t) => {
     await downloadFile(t.url, t.dest, t.sha1);
     doneLibs++;
-    onProgress(20 + Math.floor((doneLibs / libTasks.length) * 30), `Libraries (${doneLibs}/${libTasks.length})`);
+    onProgress(20 + Math.floor((doneLibs / totalLibs) * 30), `Libraries (${doneLibs}/${libTasks.length})`);
   });
 
   let fabricProfile = null;
   if (loaderType === 'Fabric') {
-    if (await ensureZeinClientOnly(gameDir)) onLog('[ZEIN] Auto-installed ZeinClient.jar');
+    if (await ensureZeinClientOnly(gameDir, versionId, loaderType)) {
+      onLog('[ZEIN] Auto-installed ZeinClient.jar');
+    } else if (versionId !== '1.21.1') {
+      onLog(`[ZEIN] ZeinClient.jar skipped (built for Fabric 1.21.1, selected ${versionId})`);
+    }
     try {
       onProgress(52, 'Installing Fabric Loader...');
       const loaders = await (await fetch(`https://meta.fabricmc.net/v2/versions/loader/${versionId}`)).json();
@@ -106,6 +112,7 @@ async function prepareVersionFiles(versionId, baseDir, gameDir, loaderType, onLo
         onLog(`[FABRIC] Loader ${lVer} ready.`);
       }
       const modsDir = path.join(gameDir, 'mods');
+      await fs.mkdir(modsDir, { recursive: true });
       const existing = await fs.readdir(modsDir);
       if (!existing.some((f) => f.toLowerCase().startsWith('fabric-api'))) {
         const apiUrl = `https://api.modrinth.com/v2/project/P7dR8mSH/version?loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(`["${versionId}"]`)}`;
@@ -123,11 +130,12 @@ async function prepareVersionFiles(versionId, baseDir, gameDir, loaderType, onLo
   await downloadFile(idx.url, idxPath, idx.sha1);
   const objects = Object.values(JSON.parse(await fs.readFile(idxPath, 'utf-8')).objects);
   let doneAssets = 0;
+  const totalAssets = Math.max(objects.length, 1);
   await runPool(objects, 12, async (obj) => {
     const p = obj.hash.substring(0, 2);
     await downloadFile(`${RESOURCES_URL}/${p}/${obj.hash}`, path.join(shared, 'assets', 'objects', p, obj.hash), obj.hash);
     doneAssets++;
-    if (doneAssets % 50 === 0 || doneAssets === objects.length) onProgress(60 + Math.floor((doneAssets / objects.length) * 35), `Assets (${doneAssets}/${objects.length})`);
+    if (doneAssets % 50 === 0 || doneAssets === objects.length) onProgress(60 + Math.floor((doneAssets / totalAssets) * 35), `Assets (${doneAssets}/${objects.length})`);
   });
 
   versionData._fabricProfile = fabricProfile;

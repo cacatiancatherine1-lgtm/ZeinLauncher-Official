@@ -21,8 +21,7 @@ public class ZeinConfig {
     public static boolean sprint = true;
     public static boolean keystrokes = true;
     public static boolean fullbright = false;
-    public static String serverIp = "play.zeinmc.net";
-    public static String capeStyle = "cyan"; // cyan | emerald | obsidian | none
+    public static String capeStyle = "cyan";
     public static String badgeTag = "[ZEIN]";
 
     public static float fpsX = 0.02f, fpsY = 0.03f;
@@ -50,7 +49,6 @@ public class ZeinConfig {
             if (o.has("sprint")) sprint = o.get("sprint").getAsBoolean();
             if (o.has("keystrokes")) keystrokes = o.get("keystrokes").getAsBoolean();
             if (o.has("fullbright")) fullbright = o.get("fullbright").getAsBoolean();
-            if (o.has("server_ip")) serverIp = o.get("server_ip").getAsString();
             if (o.has("capeStyle")) capeStyle = o.get("capeStyle").getAsString();
             if (o.has("badgeTag")) badgeTag = o.get("badgeTag").getAsString();
             if (o.has("fpsX")) fpsX = o.get("fpsX").getAsFloat(); if (o.has("fpsY")) fpsY = o.get("fpsY").getAsFloat();
@@ -69,7 +67,7 @@ public class ZeinConfig {
             o.addProperty("fps", fps); o.addProperty("cps", cps); o.addProperty("xyz", xyz);
             o.addProperty("ping", ping); o.addProperty("armor", armor); o.addProperty("sprint", sprint);
             o.addProperty("keystrokes", keystrokes); o.addProperty("fullbright", fullbright);
-            o.addProperty("server_ip", serverIp); o.addProperty("capeStyle", capeStyle); o.addProperty("badgeTag", badgeTag);
+            o.addProperty("capeStyle", capeStyle); o.addProperty("badgeTag", badgeTag);
             o.addProperty("fpsX", fpsX); o.addProperty("fpsY", fpsY);
             o.addProperty("cpsX", cpsX); o.addProperty("cpsY", cpsY);
             o.addProperty("xyzX", xyzX); o.addProperty("xyzY", xyzY);

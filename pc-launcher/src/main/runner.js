@@ -1,4 +1,5 @@
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
 
 function getOsName() {
@@ -15,11 +16,35 @@ function isRuleAllowed(rules) {
   return allowed;
 }
 
+function resolveJavaBinary(configured) {
+  if (configured && configured !== 'java') return configured;
+  if (process.platform === 'win32') {
+    const roots = [
+      'C:\\Program Files\\Eclipse Adoptium',
+      'C:\\Program Files\\Microsoft',
+      'C:\\Program Files\\Java',
+      'C:\\Program Files\\Zulu'
+    ];
+    for (const root of roots) {
+      try {
+        if (!fs.existsSync(root)) continue;
+        const dirs = fs.readdirSync(root).sort().reverse();
+        for (const d of dirs) {
+          const cand = path.join(root, d, 'bin', 'java.exe');
+          if (fs.existsSync(cand)) return cand;
+        }
+      } catch {}
+    }
+  }
+  return 'java';
+}
+
 async function launchMinecraft({ versionData, baseDir, gameDir, ramMB, javaPath, playerName, uuid, accessToken, onLog }) {
   const sep = process.platform === 'win32' ? ';' : ':';
   const shared = path.join(baseDir, 'shared');
   const versionId = versionData.id;
   const fabric = versionData._fabricProfile;
+  const resolvedJava = resolveJavaBinary(javaPath);
 
   const cpMap = new Map();
   if (fabric?._resolvedLibs) {
@@ -45,7 +70,9 @@ async function launchMinecraft({ versionData, baseDir, gameDir, ramMB, javaPath,
     '--userType', 'msa', '--versionType', 'ZeinClient'
   ];
 
-  const proc = spawn(javaPath, args, { cwd: gameDir });
+  onLog(`[ZEIN] Starting with Java: ${resolvedJava}`);
+  const proc = spawn(resolvedJava, args, { cwd: gameDir });
+  proc.on('error', (err) => onLog(`[ERROR] Java launch failed (${resolvedJava}): ${err.message}. Install Java 21 or set Java Path in Settings.`));
   proc.stdout.on('data', (d) => onLog(d.toString().trim()));
   proc.stderr.on('data', (d) => onLog(`[MC] ${d.toString().trim()}`));
   proc.on('close', (code) => onLog(`[ZEIN] Game exited (${code})`));
