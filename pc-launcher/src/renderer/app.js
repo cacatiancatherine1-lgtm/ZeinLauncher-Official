@@ -145,8 +145,9 @@ async function refreshMods() {
     el.innerHTML = files.length ? '' : `<p class="muted">No installed ${state.modType} files yet.</p>`;
     files.forEach((f) => {
       const r = document.createElement('div'); r.className = 'item-row';
-      r.innerHTML = `<div><strong>${f.name}</strong><p>${f.sizeKB} KB</p></div><button class="danger-btn">Delete</button>`;
-      r.querySelector('button').onclick = async () => { await window.zeinAPI.deleteInstalled(prof.id, state.modType, f.name); refreshMods(); };
+      const locked = /^zeinclient.*\.jar(\.disabled)?$/i.test(f.name);
+      r.innerHTML = `<div><strong>${f.name}</strong><p>${f.sizeKB} KB</p></div>${locked ? '<button class="ghost-btn" disabled style="opacity:0.65;cursor:not-allowed">Locked</button>' : '<button class="danger-btn">Delete</button>'}`;
+      if (!locked) r.querySelector('button').onclick = async () => { await window.zeinAPI.deleteInstalled(prof.id, state.modType, f.name); refreshMods(); };
       el.appendChild(r);
     });
     return;

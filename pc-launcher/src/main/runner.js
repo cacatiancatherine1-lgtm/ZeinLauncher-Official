@@ -59,8 +59,17 @@ async function launchMinecraft({ versionData, baseDir, gameDir, ramMB, javaPath,
   const cp = Array.from(cpMap.values());
   cp.push(path.join(shared, 'versions', versionId, `${versionId}.jar`));
 
+  const xms = Math.min(512, Math.max(256, Math.floor(ramMB / 2)));
+  const heapRegion = ramMB >= 4096 ? '32M' : '16M';
+
   const args = [
-    '-Xms512M', `-Xmx${ramMB}M`,
+    `-Xms${xms}M`, `-Xmx${ramMB}M`,
+    '-XX:+UnlockExperimentalVMOptions',
+    '-XX:+UseG1GC',
+    '-XX:G1NewSizePercent=20',
+    '-XX:G1ReservePercent=20',
+    '-XX:MaxGCPauseMillis=35',
+    `-XX:G1HeapRegionSize=${heapRegion}`,
     `-Djava.library.path=${path.join(shared, 'versions', versionId, 'natives')}`,
     '-cp', cp.join(sep), fabric?.mainClass || versionData.mainClass,
     '--username', playerName, '--version', `ZeinClient-${versionId}`,
@@ -70,7 +79,7 @@ async function launchMinecraft({ versionData, baseDir, gameDir, ramMB, javaPath,
     '--userType', 'msa', '--versionType', 'ZeinClient'
   ];
 
-  onLog(`[ZEIN] Starting with Java: ${resolvedJava}`);
+  onLog(`[ZEIN] Starting with Java: ${resolvedJava} (RAM: ${ramMB}MB, G1GC)`);
   const proc = spawn(resolvedJava, args, { cwd: gameDir });
   proc.on('error', (err) => onLog(`[ERROR] Java launch failed (${resolvedJava}): ${err.message}. Install Java 21 or set Java Path in Settings.`));
   proc.stdout.on('data', (d) => onLog(d.toString().trim()));

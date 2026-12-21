@@ -21,6 +21,9 @@ public class ZeinConfig {
     public static boolean sprint = true;
     public static boolean keystrokes = true;
     public static boolean fullbright = false;
+    public static String perfMode = "balanced";
+    public static boolean idleFpsLimit = true;
+    public static boolean fastHud = false;
     public static String capeStyle = "cyan";
     public static String badgeTag = "[ZEIN]";
 
@@ -49,6 +52,9 @@ public class ZeinConfig {
             if (o.has("sprint")) sprint = o.get("sprint").getAsBoolean();
             if (o.has("keystrokes")) keystrokes = o.get("keystrokes").getAsBoolean();
             if (o.has("fullbright")) fullbright = o.get("fullbright").getAsBoolean();
+            if (o.has("perfMode")) perfMode = o.get("perfMode").getAsString();
+            if (o.has("idleFpsLimit")) idleFpsLimit = o.get("idleFpsLimit").getAsBoolean();
+            if (o.has("fastHud")) fastHud = o.get("fastHud").getAsBoolean();
             if (o.has("capeStyle")) capeStyle = o.get("capeStyle").getAsString();
             if (o.has("badgeTag")) badgeTag = o.get("badgeTag").getAsString();
             if (o.has("fpsX")) fpsX = o.get("fpsX").getAsFloat(); if (o.has("fpsY")) fpsY = o.get("fpsY").getAsFloat();
@@ -67,6 +73,8 @@ public class ZeinConfig {
             o.addProperty("fps", fps); o.addProperty("cps", cps); o.addProperty("xyz", xyz);
             o.addProperty("ping", ping); o.addProperty("armor", armor); o.addProperty("sprint", sprint);
             o.addProperty("keystrokes", keystrokes); o.addProperty("fullbright", fullbright);
+            o.addProperty("perfMode", perfMode); o.addProperty("idleFpsLimit", idleFpsLimit);
+            o.addProperty("fastHud", fastHud);
             o.addProperty("capeStyle", capeStyle); o.addProperty("badgeTag", badgeTag);
             o.addProperty("fpsX", fpsX); o.addProperty("fpsY", fpsY);
             o.addProperty("cpsX", cpsX); o.addProperty("cpsY", cpsY);

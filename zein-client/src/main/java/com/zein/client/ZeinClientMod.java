@@ -65,8 +65,8 @@ public class ZeinClientMod implements ClientModInitializer {
     private static void pill(DrawContext ctx, MinecraftClient mc, String text, float xp, float yp) {
         int x = (int) (xp * mc.getWindow().getScaledWidth());
         int y = (int) (yp * mc.getWindow().getScaledHeight());
-        int tw = mc.textRenderer.getWidth(text) + 10;
-        ctx.fill(x, y, x + tw, y + 14, 0x880B111C);
+        if (!ZeinConfig.fastHud) { int tw = mc.textRenderer.getWidth(text) + 10;
+        ctx.fill(x, y, x + tw, y + 14, 0x880B111C); }
         ctx.drawTextWithShadow(mc.textRenderer, Text.literal(text), x + 5, y + 3, 0xFFFFFF);
     }
 

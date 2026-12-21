@@ -53,16 +53,36 @@ async function getReleaseVersions() {
   return data.versions.filter((v) => v.type === 'release').slice(0, 30).map((v) => ({ id: v.id, url: v.url }));
 }
 
-async function ensureZeinClientOnly(gameDir, versionId = '1.21.1', loaderType = 'Fabric') {
-  if (versionId !== '1.21.1' || loaderType !== 'Fabric') return false;
-  const modsDir = path.join(gameDir, 'mods');
-  await fs.mkdir(modsDir, { recursive: true });
-  for (const src of [path.join(process.resourcesPath || '', 'assets', 'ZeinClient.jar'), path.join(__dirname, '../../assets/ZeinClient.jar')]) {
-    try { await fs.access(src); await fs.copyFile(src, path.join(modsDir, 'ZeinClient.jar')); return true; } catch {}
-  }
-  return false;
+function pickZeinClientJar(v, l) {
+  if (l !== "Fabric") return null;
+  v = String(v || "");
+  if (v === "1.21" || v === "1.21.1") return "ZeinClient-1.21.1.jar";
+  if (v === "1.21.2" || v === "1.21.3") return "ZeinClient-1.21.3.jar";
+  if (v === "1.21.4") return "ZeinClient-1.21.4.jar";
+  if (v === "1.21.5") return "ZeinClient-1.21.5.jar";
+  if (v === "1.21.6" || v === "1.21.7" || v === "1.21.8") return "ZeinClient-1.21.8.jar";
+  if (v === "1.21.9" || v === "1.21.10") return "ZeinClient-1.21.10.jar";
+  if (v === "1.21.11") return "ZeinClient-1.21.11.jar";
+  if (v === "26.1" || v === "26.1.1" || v === "26.1.2") return "ZeinClient-26.1.2.jar";
+  if (v === "26.2" || v.startsWith("26.2.")) return "ZeinClient-26.2.jar";
+  if (v === "26.3" || v.startsWith("26.3.")) return "ZeinClient-26.3.jar";
+  if (v === "26.4" || v.startsWith("26.4.")) return "ZeinClient-26.4.1.jar";
+  return null;
 }
-
+async function ensureZeinClientOnly(gameDir, versionId = "1.21.1", loaderType = "Fabric") {
+  const modsDir = path.join(gameDir, "mods"), jarName = pickZeinClientJar(versionId, loaderType);
+  if (!jarName) {
+    try { for (const f of await fs.readdir(modsDir)) if (/^zeinclient/i.test(f)) await fs.unlink(path.join(modsDir, f)); } catch {}
+    return null;
+  }
+  await fs.mkdir(modsDir, { recursive: true });
+  try { for (const f of await fs.readdir(modsDir)) if (/^zeinclient/i.test(f) && f !== jarName) await fs.unlink(path.join(modsDir, f)); } catch {}
+  const dest = path.join(modsDir, jarName);
+  for (const src of [path.join(process.resourcesPath || "", "assets", "zeinclient", jarName), path.join(__dirname, "../../assets/zeinclient", jarName)]) {
+    try { const ss = await fs.stat(src); let same = false; try { same = (await fs.stat(dest)).size === ss.size; } catch {}; if (!same) await fs.copyFile(src, dest); return jarName; } catch {}
+  }
+  return null;
+}
 async function prepareVersionFiles(versionId, baseDir, gameDir, loaderType, onLog, onProgress) {
   const shared = path.join(baseDir, 'shared');
   onProgress(5, 'Fetching Mojang manifest...');
@@ -89,13 +109,11 @@ async function prepareVersionFiles(versionId, baseDir, gameDir, loaderType, onLo
     onProgress(20 + Math.floor((doneLibs / totalLibs) * 30), `Libraries (${doneLibs}/${libTasks.length})`);
   });
 
+  const syncedJar = await ensureZeinClientOnly(gameDir, versionId, loaderType);
+  if (syncedJar) onLog(`[ZEIN] Auto-installed ${syncedJar}`);
+  else if (loaderType === 'Fabric') onLog(`[ZEIN] ZeinClient skipped (unsupported version ${versionId})`);
   let fabricProfile = null;
   if (loaderType === 'Fabric') {
-    if (await ensureZeinClientOnly(gameDir, versionId, loaderType)) {
-      onLog('[ZEIN] Auto-installed ZeinClient.jar');
-    } else if (versionId !== '1.21.1') {
-      onLog(`[ZEIN] ZeinClient.jar skipped (built for Fabric 1.21.1, selected ${versionId})`);
-    }
     try {
       onProgress(52, 'Installing Fabric Loader...');
       const loaders = await (await fetch(`https://meta.fabricmc.net/v2/versions/loader/${versionId}`)).json();

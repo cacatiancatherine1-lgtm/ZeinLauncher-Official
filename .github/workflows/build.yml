@@ -32,22 +32,12 @@ jobs:
             !zein-client/build/libs/*-sources.jar
 
   build-windows:
-    needs: build-client
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Download ZeinClient JAR
-        uses: actions/download-artifact@v4
-        with:
-          name: ZeinClient-Fabric-JAR
-          path: pc-launcher/assets
-      - name: Rename to ZeinClient.jar
-        shell: pwsh
-        run: |
-          Get-ChildItem pc-launcher/assets/ZeinClient-*.jar | Select-Object -First 1 | Rename-Item -NewName "ZeinClient.jar"
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: "20"
       - name: Install and build Windows EXE
         working-directory: pc-launcher
         run: |
@@ -58,7 +48,6 @@ jobs:
         with:
           name: ZeinLauncher-Windows-EXE
           path: pc-launcher/dist/*.exe
-
   build-android:
     needs: build-client
     runs-on: ubuntu-latest

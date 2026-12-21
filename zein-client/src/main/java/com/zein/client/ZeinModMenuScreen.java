@@ -20,7 +20,7 @@ public class ZeinModMenuScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        int y = 54;
+        int y = 42;
         int c1 = cx - 155;
         int c2 = cx + 5;
 
@@ -56,9 +56,27 @@ public class ZeinModMenuScreen extends Screen {
             ZeinConfig.fullbright = !ZeinConfig.fullbright; b.setMessage(Text.literal(label("Fullbright", ZeinConfig.fullbright)));
         }).dimensions(c2, y + 78, 150, 22).build());
 
-        addDrawableChild(ButtonWidget.builder(Text.literal("§bHUD Editor"), b -> client.setScreen(new ZeinHudEditorScreen(this))).dimensions(c1, y + 112, 98, 22).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Wardrobe"), b -> client.setScreen(new ZeinWardrobeScreen(this))).dimensions(c1 + 104, y + 112, 98, 22).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("§aSave & Close"), b -> { ZeinConfig.save(); client.setScreen(parent); }).dimensions(c1 + 208, y + 112, 102, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal(label("Idle FPS Limit", ZeinConfig.idleFpsLimit)), b -> {
+            ZeinConfig.idleFpsLimit = !ZeinConfig.idleFpsLimit; b.setMessage(Text.literal(label("Idle FPS Limit", ZeinConfig.idleFpsLimit)));
+        }).dimensions(c1, y + 104, 150, 22).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal(label("Fast HUD", ZeinConfig.fastHud)), b -> {
+            ZeinConfig.fastHud = !ZeinConfig.fastHud; b.setMessage(Text.literal(label("Fast HUD", ZeinConfig.fastHud)));
+        }).dimensions(c2, y + 104, 150, 22).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("§aLow-End Smooth"), b -> {
+            ZeinPerformance.applyLowEnd(client);
+            client.setScreen(new ZeinModMenuScreen(parent));
+        }).dimensions(c1, y + 130, 150, 22).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("§6High-End Max FPS"), b -> {
+            ZeinPerformance.applyHighFps(client);
+            client.setScreen(new ZeinModMenuScreen(parent));
+        }).dimensions(c2, y + 130, 150, 22).build());
+
+        addDrawableChild(ButtonWidget.builder(Text.literal("§bHUD Editor"), b -> client.setScreen(new ZeinHudEditorScreen(this))).dimensions(c1, y + 158, 98, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Wardrobe"), b -> client.setScreen(new ZeinWardrobeScreen(this))).dimensions(c1 + 104, y + 158, 98, 22).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("§aSave & Close"), b -> { ZeinConfig.save(); client.setScreen(parent); }).dimensions(c1 + 208, y + 158, 102, 22).build());
     }
 
     @Override
@@ -69,6 +87,6 @@ public class ZeinModMenuScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("§b§lZEIN MOD MENU"), this.width / 2, 24, 0xFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("§b§lZEIN MOD MENU §7(" + ZeinConfig.perfMode.toUpperCase() + ")"), this.width / 2, 18, 0xFFFFFF);
     }
 }

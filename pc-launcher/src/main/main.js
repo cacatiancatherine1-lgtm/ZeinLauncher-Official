@@ -84,6 +84,7 @@ ipcMain.handle('list-installed', async (_, { profileId, type, mcVer, loader }) =
 
 ipcMain.handle('delete-installed', async (_, { profileId, type, fileName }) => {
   const p = path.join(folderForType(path.join(getBaseDir(), 'instances', profileId), type), fileName);
+  if (/^zeinclient.*\.jar(\.disabled)?$/i.test(fileName)) return false;
   await fs.unlink(p);
   return true;
 });
